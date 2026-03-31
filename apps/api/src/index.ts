@@ -1,9 +1,13 @@
 import queue from "@repo/queue";
+import cors from "cors";
 import express from "express";
 import multer from "multer";
 
 const app = express();
 app.use(express.json());
+app.use(cors());
+
+app.use("/uploads", express.static("../../uploads/"));
 
 const upload = multer({ dest: "../../uploads/" });
 
@@ -28,6 +32,6 @@ app.post("/upload", upload.single("video"), (req, res) => {
   });
 });
 
-app.listen(3000, () => {
+app.listen(4000, () => {
   console.log("Server is running on port 3000");
 });

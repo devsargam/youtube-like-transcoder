@@ -10,12 +10,14 @@
   },
   "dependencies": {
     "@repo/queue": "workspace:*",
+    "cors": "^2.8.6",
     "express": "^5.1.0",
     "multer": "^2.1.1",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.1.0"
   }
