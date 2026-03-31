@@ -1,29 +1,30 @@
+import { getVideo, getVideos, insertVideo } from "@repo/db";
 import queue from "@repo/queue";
 import cors from "cors";
 import express from "express";
-import fs from "fs/promises";
 import multer from "multer";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const UPLOADS_DIR = path.resolve(__dirname, "../../../uploads");
+import { z } from "zod";
 
 const app = express();
 app.use(express.json());
+app.use(express.urlencoded());
+app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
 app.use("/uploads", express.static("../../uploads/"));
 
-app.use("/videos", async (req, res) => {
-  const result = await fs.readdir(UPLOADS_DIR);
-
-  const filtered = result.filter((file: string) => file.endsWith("_hls"));
-  console.log(filtered);
+app.get("/videos", async (__, res) => {
+  const videos = await getVideos();
 
   res.json({
-    videos: filtered,
+    videos,
   });
+});
+
+app.get("/videos/:id", async (req, res) => {
+  const video = await getVideo(req.params.id);
+
+  res.json({ video });
 });
 
 const upload = multer({ dest: "../../uploads/" });
@@ -32,16 +33,35 @@ app.get("/", (req, res) => {
   res.send("Hello, world!");
 });
 
-app.post("/upload", upload.single("video"), (req, res) => {
+const videoSchema = z.object({
+  title: z.string().min(10),
+  description: z.string().min(20),
+});
+
+app.post("/upload", upload.single("video"), async (req, res) => {
   const file = req.file;
   if (!file) {
     return res.status(400).send("No file uploaded");
   }
 
-  console.log(file.filename);
-  // Attach a queue
+  const { data, error } = videoSchema.safeParse(req.body);
+
+  if (error) {
+    res.json({
+      error: "Invalid Body",
+    });
+    return;
+  }
+
   queue.add("video", {
     id: file.filename,
+  });
+
+  await insertVideo({
+    id: file.filename,
+    title: data.title,
+    description: data.description,
+    status: "uploaded",
   });
 
   res.json({
@@ -50,5 +70,5 @@ app.post("/upload", upload.single("video"), (req, res) => {
 });
 
 app.listen(4000, () => {
-  console.log("Server is running on port 3000");
+  console.log("Server is running on port 4000");
 });

@@ -1,3 +1,4 @@
+import { updateVideoStatus } from "@repo/db";
 import queue from "@repo/queue";
 import { exec } from "child_process";
 import { writeFileSync } from "fs";
@@ -46,6 +47,8 @@ queue.work("video", async (job) => {
 
   const outDir = path.join(UPLOADS_DIR, videoId + "_hls");
 
+  await updateVideoStatus(videoId, "thumbnail-generating");
+
   try {
     const duration = await getVideoDuration(videoId);
     await runCommand(getThumbnailCommand(videoId, duration));
@@ -54,11 +57,17 @@ queue.work("video", async (job) => {
     console.log(`Thumbnails generated at ${outDir}/thumbnails.jpg`);
   } catch (err) {
     console.error(`Thumbnail generation failed: ${err}`);
+    await updateVideoStatus(videoId, "error");
+    return;
   }
+
+  await updateVideoStatus(videoId, "transcoding");
 
   await runCommand(getFfmpegCommand(videoId));
   writeFileSync(path.join(outDir, "master.m3u8"), getMasterPlaylist(videoId));
   console.log(`HLS output ready at ${outDir}/master.m3u8`);
+
+  await updateVideoStatus(videoId, "processed");
 });
 
 console.log("Worker started");

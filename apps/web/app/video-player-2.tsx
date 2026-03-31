@@ -182,12 +182,6 @@ export function VideoPlayer({
                   <TimeSlider.Buffer className="media-slider__buffer" />
                 </TimeSlider.Track>
                 <TimeSlider.Thumb className="media-slider__thumb" />
-                <Slider.Preview className="react-slider-preview__preview">
-                  <Slider.Value
-                    type="pointer"
-                    className="react-slider-preview__value"
-                  />
-                </Slider.Preview>
 
                 <div className="media-preview media-slider__preview">
                   <div className="media-preview__thumbnail-wrapper">
