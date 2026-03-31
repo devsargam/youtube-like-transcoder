@@ -14,11 +14,11 @@ export default async function VideoPage({
 }) {
   const id = (await params).id;
 
-  const res = await fetch(`http://localhost:4000/videos`, {
+  const res = await fetch(`http://localhost:4000/videos/${id}`, {
     cache: "no-store",
   });
-  const data = (await res.json()) as { videos: VideoData[] };
-  const video = data.videos.find((v) => v.id === id);
+  const data = (await res.json()) as { video: VideoData | null };
+  const video = data.video;
 
   if (!video) {
     return (

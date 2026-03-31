@@ -22,7 +22,8 @@ app.get("/videos", async (__, res) => {
 });
 
 app.get("/videos/:id", async (req, res) => {
-  const video = await getVideo(req.params.id);
+  const rows = await getVideo(req.params.id);
+  const video = rows[0] ?? null;
 
   res.json({ video });
 });
