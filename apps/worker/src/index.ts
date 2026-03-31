@@ -3,39 +3,62 @@ import { exec } from "child_process";
 import { writeFileSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { getFfmpegCommand, getMasterPlaylist } from "./utils.js";
+import {
+  generateThumbnailVtt,
+  getFfmpegCommand,
+  getMasterPlaylist,
+  getThumbnailCommand,
+} from "./utils.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.resolve(__dirname, "../../../uploads");
+
+function runCommand(command: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cmd = exec(command);
+    if (!cmd.stdout || !cmd.stderr) return reject(new Error("No stdio"));
+
+    cmd.stdout.on("data", (data) => console.log(`stdout: ${data}`));
+    cmd.stderr.on("data", (data) => console.error(`stderr: ${data}`));
+    cmd.on("close", (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`Process exited with code ${code}`));
+    });
+  });
+}
+
+function getVideoDuration(videoId: string): Promise<number> {
+  const input = path.join(UPLOADS_DIR, videoId);
+  return new Promise((resolve, reject) => {
+    exec(
+      `ffprobe -v error -show_entries format=duration -of csv=p=0 ${input}`,
+      (err, stdout) => {
+        if (err) reject(err);
+        else resolve(parseFloat(stdout.trim()));
+      },
+    );
+  });
+}
 
 queue.work("video", async (job) => {
   const videoId = job.data.id;
   if (!videoId) return;
 
-  const command = getFfmpegCommand(videoId);
+  const outDir = path.join(UPLOADS_DIR, videoId + "_hls");
 
-  const cmd = exec(command);
-  if (!cmd.stdout || !cmd.stderr) return;
+  try {
+    const duration = await getVideoDuration(videoId);
+    await runCommand(getThumbnailCommand(videoId, duration));
+    const vtt = generateThumbnailVtt(duration);
+    writeFileSync(path.join(outDir, "thumbnails.vtt"), vtt);
+    console.log(`Thumbnails generated at ${outDir}/thumbnails.jpg`);
+  } catch (err) {
+    console.error(`Thumbnail generation failed: ${err}`);
+  }
 
-  cmd.stdout.on("data", (data) => {
-    console.log(`stdout: ${data}`);
-  });
-
-  cmd.stderr.on("data", (data) => {
-    console.error(`stderr: ${data}`);
-  });
-
-  cmd.on("close", (code) => {
-    console.log(`child process exited with code ${code}`);
-    if (code === 0) {
-      const outDir = path.join(UPLOADS_DIR, videoId + "_hls");
-      writeFileSync(
-        path.join(outDir, "master.m3u8"),
-        getMasterPlaylist(videoId),
-      );
-      console.log(`HLS output ready at ${outDir}/master.m3u8`);
-    }
-  });
+  await runCommand(getFfmpegCommand(videoId));
+  writeFileSync(path.join(outDir, "master.m3u8"), getMasterPlaylist(videoId));
+  console.log(`HLS output ready at ${outDir}/master.m3u8`);
 });
 
 console.log("Worker started");

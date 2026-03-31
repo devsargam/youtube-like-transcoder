@@ -48,6 +48,7 @@ export interface VideoPlayerProps {
   style?: CSSProperties;
   className?: string;
   poster?: string | RenderProp<Poster.State> | undefined;
+  thumbnailSrc?: string;
 }
 
 /**
@@ -63,6 +64,7 @@ export function VideoPlayer({
   src,
   className,
   poster,
+  thumbnailSrc,
   ...rest
 }: VideoPlayerProps): ReactNode {
   return (
@@ -71,7 +73,16 @@ export function VideoPlayer({
         className={`media-minimal-skin media-minimal-skin--video ${className ?? ""}`}
         {...rest}
       >
-        <Video src={src} playsInline />
+        <Video src={src} playsInline crossOrigin="anonymous">
+          {thumbnailSrc && (
+            <track
+              kind="metadata"
+              label="thumbnails"
+              src={thumbnailSrc}
+              default
+            />
+          )}
+        </Video>
 
         {poster && (
           <Poster
@@ -171,6 +182,12 @@ export function VideoPlayer({
                   <TimeSlider.Buffer className="media-slider__buffer" />
                 </TimeSlider.Track>
                 <TimeSlider.Thumb className="media-slider__thumb" />
+                <Slider.Preview className="react-slider-preview__preview">
+                  <Slider.Value
+                    type="pointer"
+                    className="react-slider-preview__value"
+                  />
+                </Slider.Preview>
 
                 <div className="media-preview media-slider__preview">
                   <div className="media-preview__thumbnail-wrapper">

@@ -18,7 +18,8 @@ export default async function VideoPage({
       }}
     >
       <VideoPlayer
-        src={`http://localhost:4000/uploads/${id}_hls/master.m3u8`}
+        src={`http://localhost:4000/uploads/${id}/master.m3u8`}
+        thumbnailSrc={`http://localhost:4000/uploads/${id}/thumbnails.vtt`}
         style={{
           maxWidth: "60vw",
           marginLeft: "auto",
